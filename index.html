@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=2.0">
+    <title>Walter @ ogmadmaxx</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+        
+        body {
+            background-color: #000000;
+            color: #ff0000;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .terminal-container {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            background-color: #000000;
+        }
+        
+        .welcome-message {
+            margin-bottom: 15px;
+            line-height: 1.4;
+            color: #ff0000;
+            text-align: center;
+        }
+        
+        .username {
+            color: #ff0000;
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .tag {
+            color: #ff0000;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+        
+        .command-line {
+            display: flex;
+            align-items: center;
+            margin-top: 8px;
+        }
+        
+        .prompt {
+            color: #ff0000;
+            margin-right: 8px;
+            white-space: nowrap;
+        }
+        
+        .command-input {
+            background: transparent;
+            border: none;
+            color: #ff0000;
+            font-size: 0.9rem;
+            outline: none;
+            flex: 1;
+            caret-color: #ff0000;
+        }
+        
+        .output {
+            margin: 8px 0;
+            line-height: 1.3;
+            white-space: pre-wrap;
+            color: #ff0000;
+        }
+        
+        .command-history {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 8px;
+        }
+        
+        .footer {
+            padding: 8px 15px;
+            background-color: #000000;
+            font-size: 0.7rem;
+            color: #660000;
+            text-align: center;
+            border-top: 1px solid #330000;
+        }
+        
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #000000;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #330000;
+            border-radius: 3px;
+        }
+        
+        /* Blinking cursor effect */
+        .cursor {
+            display: inline-block;
+            width: 6px;
+            height: 14px;
+            background-color: #ff0000;
+            margin-left: 2px;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 15px;
+            background: #000000;
+            border: 1px solid #ff0000;
+            margin: 8px 0;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: #ff0000;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .scan-animation {
+            animation: scan 1.5s linear infinite;
+        }
+        
+        @keyframes scan {
+            0% { color: #ff0000; }
+            50% { color: #ffff00; }
+            100% { color: #ff0000; }
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal-container">
+        <div class="command-history" id="history">
+            <div class="welcome-message">
+                <div class="username">WALTER</div>
+                <div class="tag">&lt;ogmadmaxx&gt;</div>
+                <br>
+                <div>TYPE HELP FOR THE CMDS</div>
+            </div>
+        </div>
+        
+        <div class="command-line">
+            <div class="prompt">walter@ogmadmaxx:~$</div>
+            <input type="text" class="command-input" id="commandInput" autofocus>
+            <div class="cursor"></div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        WALTER | SECURE TERMINAL | v2.0
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const commandInput = document.getElementById('commandInput');
+            const history = document.getElementById('history');
+            
+            // Focus on input field
+            commandInput.focus();
+            
+            // Command history
+            let commandIndex = -1;
+            let commands = [];
+            
+            // Game state
+            let gameActive = false;
+            let gameNumber = Math.floor(Math.random() * 100) + 1;
+            let attempts = 0;
+            
+            // Handle command input
+            commandInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    const command = commandInput.value.trim();
+                    if (command) {
+                        // Add to command history
+                        commands.push(command);
+                        commandIndex = commands.length;
+                        
+                        // Display command
+                        const commandElement = document.createElement('div');
+                        commandElement.className = 'command-line';
+                        commandElement.innerHTML = `
+                            <div class="prompt">walter@ogmadmaxx:~$</div>
+                            <div>${command}</div>
+                        `;
+                        history.appendChild(commandElement);
+                        
+                        // Process command
+                        processCommand(command);
+                        
+                        // Clear input
+                        commandInput.value = '';
+                        
+                        // Scroll to bottom
+                        history.scrollTop = history.scrollHeight;
+                    }
+                } else if (e.key === 'ArrowUp') {
+                    // Navigate command history up
+                    e.preventDefault();
+                    if (commands.length > 0) {
+                        if (commandIndex > 0) {
+                            commandIndex--;
+                        }
+                        commandInput.value = commands[commandIndex] || '';
+                    }
+                } else if (e.key === 'ArrowDown') {
+                    // Navigate command history down
+                    e.preventDefault();
+                    if (commands.length > 0) {
+                        if (commandIndex < commands.length - 1) {
+                            commandIndex++;
+                            commandInput.value = commands[commandIndex];
+                        } else {
+                            commandIndex = commands.length;
+                            commandInput.value = '';
+                        }
+                    }
+                }
+            });
+            
+            // Process commands
+            function processCommand(command) {
+                let output = '';
+                const parts = command.split(' ');
+                const cmd = parts[0].toLowerCase();
+                const args = parts.slice(1);
+                
+                switch(cmd) {
+                    case 'help':
+                        output = `
+=============================================
+                   COMMAND LIST
+=============================================
+help          - Show this help message
+about         - Information about me
+instagram     - My Instagram profile
+discord       - My Discord server
+telegram      - My Telegram channel
+ipscan        - Fake IP scanning tool
+game          - Number guessing game
+clear         - Clear terminal
+date          - Show current date and time
+banner        - Show cool banner
+=============================================
+                        `;
+                        break;
+                        
+                    case 'about':
+                        output = `
+=============================================
+                   ABOUT ME
+=============================================
+Username: Walter (ogmadmaxx)
+Profession: Discord Bot Developer
+Skills: JavaScript, Python, Node.js
+Specialization: Bot Development, Automation
+
+I am MadMaxx, a passionate Discord bot developer
+with experience in creating versatile and 
+efficient bots for various communities.
+
+I love coding, cybersecurity, and creating
+amazing digital experiences.
+=============================================
+                        `;
+                        break;
+                        
+                    case 'instagram':
+                        output = `
+=============================================
+                   INSTAGRAM
+=============================================
+Opening Instagram profile...
+Link: https://instagram.com/ogmadmaxx
+
+Follow for updates on my projects and
+behind-the-scenes development content!
+=============================================
+                        `;
+                        break;
+                        
+                    case 'discord':
+                        output = `
+=============================================
+                   DISCORD
+=============================================
+Join my Discord server!
+Link: https://discord.gg/ogmadmaxx_
+
+Connect with other developers and get
+support for my bots and projects!
+=============================================
+                        `;
+                        break;
+                        
+                    case 'telegram':
+                        output = `
+=============================================
+                   TELEGRAM
+=============================================
+Join my Telegram channel!
+Link: https://t.me/ogmadmaxx
+
+Get latest updates and announcements
+about my development projects!
+=============================================
+                        `;
+                        break;
+                        
+                    case 'ipscan':
+                        output = "Initializing IP scan protocol...";
+                        const outputElement = document.createElement('div');
+                        outputElement.className = 'output';
+                        outputElement.textContent = output;
+                        history.appendChild(outputElement);
+                        
+                        // Simulate IP scanning with progress
+                        simulateIPScan();
+                        return;
+                        
+                    case 'game':
+                        if (!gameActive) {
+                            gameActive = true;
+                            gameNumber = Math.floor(Math.random() * 100) + 1;
+                            attempts = 0;
+                            output = `
+=============================================
+                NUMBER GUESSING GAME
+=============================================
+I'm thinking of a number between 1 and 100.
+Try to guess it!
+
+Type your guess after starting the game.
+=============================================
+                            `;
+                        } else {
+                            output = "Game is already active! Make your guess.";
+                        }
+                        break;
+                        
+                    case 'clear':
+                        history.innerHTML = '<div class="welcome-message"><div class="username">WALTER</div><div class="tag">&lt;ogmadmaxx&gt;</div><br><div>TYPE HELP FOR THE CMDS</div></div>';
+                        return;
+                        
+                    case 'date':
+                        const now = new Date();
+                        output = `Current date and time: ${now.toLocaleString()}`;
+                        break;
+                        
+                    case 'banner':
+                        output = getBannerArt();
+                        break;
+                        
+                    default:
+                        // Check if it's a number (for the game)
+                        if (gameActive && !isNaN(parseInt(cmd))) {
+                            const guess = parseInt(cmd);
+                            attempts++;
+                            
+                            if (guess === gameNumber) {
+                                output = `🎉 Congratulations! You guessed the number ${gameNumber} in ${attempts} attempts!`;
+                                gameActive = false;
+                            } else if (guess < gameNumber) {
+                                output = `📈 Too low! Try a higher number. (Attempt: ${attempts})`;
+                            } else {
+                                output = `📉 Too high! Try a lower number. (Attempt: ${attempts})`;
+                            }
+                        } else {
+                            output = `Command not found: ${command}. Type 'help' for available commands.`;
+                        }
+                }
+                
+                const outputElement = document.createElement('div');
+                outputElement.className = 'output';
+                outputElement.textContent = output;
+                history.appendChild(outputElement);
+            }
+            
+            // Simulate IP scanning
+            function simulateIPScan() {
+                const ips = [
+                    "192.168.1.1", "10.0.0.1", "172.16.0.1", 
+                    "192.168.0.1", "10.1.1.1", "172.17.0.1"
+                ];
+                
+                let progress = 0;
+                const progressBar = document.createElement('div');
+                progressBar.className = 'progress-bar';
+                const progressFill = document.createElement('div');
+                progressFill.className = 'progress-fill';
+                progressBar.appendChild(progressFill);
+                history.appendChild(progressBar);
+                
+                const scanInterval = setInterval(() => {
+                    progress += 10;
+                    progressFill.style.width = `${progress}%`;
+                    
+                    if (progress >= 100) {
+                        clearInterval(scanInterval);
+                        
+                        const resultElement = document.createElement('div');
+                        resultElement.className = 'output';
+                        resultElement.innerHTML = `
+=============================================
+                   IP SCAN RESULTS
+=============================================
+<span class="scan-animation">SCANNING COMPLETE</span>
+
+Found devices:
+${ips.map(ip => `📍 ${ip} - ACTIVE`).join('\n')}
+
+Total: ${ips.length} active devices
+=============================================
+                        `;
+                        history.appendChild(resultElement);
+                        history.scrollTop = history.scrollHeight;
+                    }
+                }, 200);
+            }
+            
+            // Banner art
+            function getBannerArt() {
+                return `
+    ██╗    ██╗ █████╗ ██╗  ████████╗███████╗██████╗ 
+    ██║    ██║██╔══██╗██║  ╚══██╔══╝██╔════╝██╔══██╗
+    ██║ █╗ ██║███████║██║     ██║   █████╗  ██████╔╝
+    ██║███╗██║██╔══██║██║     ██║   ██╔══╝  ██╔══██╗
+    ╚███╔███╔╝██║  ██║███████╗██║   ███████╗██║  ██║
+     ╚══╝╚══╝ ╚═╝  ╚═╝╚══════╝╚═╝   ╚══════╝╚═╝  ╚═╝
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
